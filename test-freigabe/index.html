@@ -263,7 +263,7 @@ function save(){
  }else if(!savingNow){void retryPendingSave()}
  else saveStatus('Weitere Änderungen vorgemerkt · Speicherung läuft …');
 }
-function renderReports(){renderDashboard();const root=$('reportInbox');root.replaceChildren();$('reportStatus').textContent=reports.filter(x=>x.status==='offen').length+' offene Meldung(en). Nur deine Freigabe verändert den Bestand.';for(const entry of reports.slice().reverse()){const r=entry.report||{},box=document.createElement('div');box.className='card';box.style.margin='12px 0';const title=document.createElement('h3');title.textContent=(r.vehicle==='__ausbildung__'?'Ausbildung / Übung':vname(r.vehicle))+' · '+entry.status;box.append(title);const detail=document.createElement('p');detail.style.whiteSpace='pre-wrap';detail.textContent='Benutzung: '+(r.usedAt?new Date(r.usedAt).toLocaleString('de-DE'):'—')+'\nBenutzt: '+(r.used||[]).map(x=>x.label||x.id).join(', ')+'\nErsatz: '+(r.replacement?.selected||[]).map(x=>x.label||x.id).join(', ')+'\nHerkunft: '+(r.replacement?.source==='gw'?'GW Atemschutz':r.replacement?.source?vname(r.replacement.source):'Keine Neubestückung')+'\nMeldung durch: '+(r.reporter||'—')+'\nBemerkung: '+(r.remark||'—');box.append(detail);if(entry.status==='offen'){const yes=document.createElement('button');yes.textContent='Prüfen und freigeben';yes.onclick=()=>decide(entry,'approve');const no=document.createElement('button');no.className='danger';no.style.marginLeft='10px';no.textContent='Ablehnen';no.onclick=()=>decide(entry,'reject');box.append(yes,no)}root.append(box)}if(!reports.length)root.textContent='Noch keine QR-Meldungen eingegangen.';}
+function renderReports(){renderDashboard();updateTitle();const root=$('reportInbox');root.replaceChildren();$('reportStatus').textContent=reports.filter(x=>x.status==='offen').length+' offene Meldung(en). Nur deine Freigabe verändert den Bestand.';for(const entry of reports.slice().reverse()){const r=entry.report||{},box=document.createElement('div');box.className='card';box.style.margin='12px 0';const title=document.createElement('h3');title.textContent=(r.vehicle==='__ausbildung__'?'Ausbildung / Übung':vname(r.vehicle))+' · '+entry.status;box.append(title);const detail=document.createElement('p');detail.style.whiteSpace='pre-wrap';detail.textContent='Benutzung: '+(r.usedAt?new Date(r.usedAt).toLocaleString('de-DE'):'—')+'\nBenutzt: '+(r.used||[]).map(x=>x.label||x.id).join(', ')+'\nErsatz: '+(r.replacement?.selected||[]).map(x=>x.label||x.id).join(', ')+'\nHerkunft: '+(r.replacement?.source==='gw'?'GW Atemschutz':r.replacement?.source?vname(r.replacement.source):'Keine Neubestückung')+'\nMeldung durch: '+(r.reporter||'—')+'\nBemerkung: '+(r.remark||'—');box.append(detail);if(entry.status==='offen'){const yes=document.createElement('button');yes.textContent='Prüfen und freigeben';yes.onclick=()=>decide(entry,'approve');const no=document.createElement('button');no.className='danger';no.style.marginLeft='10px';no.textContent='Ablehnen';no.onclick=()=>decide(entry,'reject');box.append(yes,no)}root.append(box)}if(!reports.length)root.textContent='Noch keine QR-Meldungen eingegangen.';}
 async function decide(entry,action){if(!confirm((action==='approve'?'Diese Meldung wirklich freigeben und den zentralen Bestand ändern?':'Meldung wirklich ablehnen?')))return;try{const r=await adminPost(action,{reportId:entry.id});if(!r.ok)throw Error(r.error||'Aktion fehlgeschlagen');await loadCentral()}catch(e){alert('Nicht ausgeführt: '+e.message)}}
 const V21_QR_LOCAL_KEY='v21_qr_print_secret_v1';
 function v21ShowVehicleQR(){
@@ -369,6 +369,38 @@ function renderDashboard(){
  const nc=$('navReportCount');if(nc){nc.hidden=!open.length;nc.textContent=open.length}
 }
 function dashDecide(id){const e=(reports||[]).find(x=>x.id===id);if(e)decide(e,'approve')}
+
+// ===== Automatische Aktualisierung (jede Minute, nur wenn der Tab sichtbar ist) =====
+let pollBusy=false;
+function openReportCount(){return (reports||[]).filter(x=>x.status==='offen').length}
+function updateTitle(){const n=openReportCount();document.title=(n?'('+n+') ':'')+'Atemschutz-Verwaltung'}
+function safeToRefresh(){
+ if($('modal').classList.contains('open'))return false;
+ if(document.querySelector('.transferCheck:checked, #exerciseList input[type=checkbox]:checked'))return false;
+ const a=document.activeElement;return !(a&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName));
+}
+async function pollCentral(){
+ if(pollBusy||!online||!loadedOnce||pendingSave||savingNow||saveBlocked||saveHalted||document.visibilityState!=='visible'||tokenExpired())return;
+ pollBusy=true;const startVersion=saveVersion;
+ try{
+  const r=await centralPost('load',{idToken:adminToken});
+  if(!r||!r.ok)return;
+  if(pendingSave||savingNow||saveVersion!==startVersion)return; // während des Abrufs wurde gespeichert
+  const before=openReportCount();
+  reports=r.reports||[];
+  const rev=Number(r.stock&&r.stock.revision)||0;
+  if(rev>revision&&safeToRefresh()){
+   data=r.stock;data.bottles||=[];data.history||=[];data.exercises||=[];data.settings||={reminderEmail:''};revision=rev;render();
+  }
+  renderReports();updateTitle();
+  const after=openReportCount();
+  const time=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  setConnection('V21-Zentrale verbunden · Revision '+revision+' · aktualisiert '+time+(after>before?' · NEUE QR-Meldung eingegangen':''),true);
+ }catch(_){/* nächster Versuch in einer Minute */}
+ finally{pollBusy=false}
+}
+setInterval(pollCentral,60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollCentral()});
 function renderLager(){
  const el=$("lagerItems");const dashboard=$("lagerDashboard");if(!el&&!dashboard)return;
  const rows=[...data.devices.filter(x=>x.vehicleId==="__lager__").map(x=>"Gerät "+esc(x.deviceNo)+" · LA "+esc(x.laNo)+" · Flasche "+esc(x.bottleNo)),...data.masks.filter(x=>x.vehicleId==="__lager__").map(x=>"Maske "+esc(x.maskNo)),...data.bottles.filter(x=>x.vehicleId==="__lager__").map(x=>"Einzelflasche "+esc(x.bottleNo))];
