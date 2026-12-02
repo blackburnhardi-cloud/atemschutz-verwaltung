@@ -54,18 +54,50 @@ body.authenticated > #loginGate{display:none!important}
 #v21Reauth{display:none;position:sticky;top:0;z-index:20;background:#46351d;color:#fff;padding:12px 18px;border-bottom:2px solid #e6b65d;align-items:center;gap:14px;flex-wrap:wrap}
 #v21Reauth.visible{display:flex}#v21Reauth p{margin:0;flex:1 1 260px}
 </style>
+<style>
+.dash-block{margin-bottom:26px}.dash-block h2,.dash-card h2{font-size:18px;margin:0 0 14px}
+.todo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--text);font-weight:600}
+.tile .big{font-size:34px;font-weight:800}.tile .big small{font-size:15px;color:var(--muted);font-weight:600}.tile .go{color:#8cc8ff}
+button.tile{background:var(--card);cursor:pointer}button.tile:hover{border-color:#7fb6e0}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;align-items:start}
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.vhead{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#23527a;border-bottom:3px solid #7fb6e0}
+.vhead span:first-child{flex:1;font-size:22px;font-weight:800;color:#fff;overflow-wrap:anywhere}
+.vbody{padding:10px 16px 16px}.vlabel{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:10px 0 4px}
+.drow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2b3d50}.drow>div:first-child{flex:1;min-width:0}
+.drow .sub{font-size:13px;color:var(--muted)}.drow .due{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:600}
+.vempty{color:var(--muted);font-size:14px;padding:4px 0}
+.dash-cols{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}.dash-main{flex:999 1 540px;min-width:0;display:flex;flex-direction:column;gap:26px}.dash-side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:26px}
+.rep{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border-radius:10px;background:#1d2b38;margin-bottom:10px}.rep>div{flex:1 1 260px}.rep .sub{font-size:14px;color:var(--muted);margin-top:3px}
+.rep button,.dash-btn{min-height:44px}.dash-btn{width:100%;margin-top:10px}.dash-row-btns{display:flex;flex-wrap:wrap;gap:10px}.dash-row-btns .dash-btn{flex:1 1 140px;width:auto;margin:0}
+button.approve{background:#1f8a55}.ex-item{padding:12px 14px;border-radius:10px;background:#1d2b38;margin-bottom:10px;line-height:1.5}.ex-item .sub{font-size:14px;color:var(--muted)}
+.navcount{background:#e0a43a;color:#1b1203;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:6px}
+</style>
 </head>
 <body>
 <div id="loginGate" role="main"><h1>Atemschutz-Verwaltung V21</h1><p>Bitte mit dem berechtigten Google-Konto anmelden. Alle Bestände werden zentral gespeichert.</p><div id="v21AdminGoogleButton"></div><p id="gateStatus" role="status">Anmeldung wird vorbereitet …</p><p style="font-size:12px">Keine Demo-Daten. V20 bleibt getrennt.</p></div>
 <div id="v21Reauth" role="alert"><p id="v21ReauthText">Die Google-Anmeldung muss erneuert werden. Deine Änderungen bleiben erhalten.</p><div id="v21ReauthButton"></div></div>
 <header><div><h1>Atemschutz-Verwaltung</h1><small>Bestand &amp; Austauschtermine</small></div><span style="font-size:12px">V21 · Zentrale</span></header>
 <nav>
-<button class="active" data-page="dashboard">Dashboard</button><button data-page="fahrzeuge">Fahrzeuge</button><button data-page="geraete">Geräte</button><button data-page="masken">Masken</button><button data-page="flaschen">Einzelflaschen</button><button data-page="transfer">Umbuchen</button><button data-page="exercises">Ausbildung / Übung</button><button data-page="pickup">Benutzt / Abholung</button><button data-page="reports">QR-Meldungseingang</button><button data-page="erinnerungen">E-Mail-Erinnerungen</button><button type="button" id="qrPreviewLink">QR-Meldeseite ↗</button>
+<button class="active" data-page="dashboard">Übersicht</button><button data-page="fahrzeuge">Fahrzeuge</button><button data-page="geraete">Geräte</button><button data-page="masken">Masken</button><button data-page="flaschen">Einzelflaschen</button><button data-page="transfer">Umbuchen</button><button data-page="exercises">Ausbildung / Übung</button><button data-page="pickup">Benutzt / Abholung</button><button data-page="reports">QR-Meldungseingang<span class="navcount" id="navReportCount" hidden></span></button><button data-page="erinnerungen">E-Mail-Erinnerungen</button><button type="button" id="qrPreviewLink">QR-Meldeseite ↗</button>
 </nav>
 <main>
-<div id="connectionStatus" role="status" style="padding:10px 15px;border-radius:8px;margin-bottom:14px;background:#233449">Verbindung wird geprüft …</div><section id="dashboard" class="page active"><h2>Übersicht</h2><div class="grid" id="metrics"></div>
-<h3 style="margin-top:22px">Fahrzeuge</h3><div class="vehicle-grid" id="vehicleOverview"></div>
-<div class="card" style="margin-top:14px"><h3>Austauschtermine</h3><div id="dueList"></div></div><h3 style="margin-top:22px">Lager</h3><div class="card" id="lagerDashboard">Lager wird geladen …</div></section>
+<div id="connectionStatus" role="status" style="padding:10px 15px;border-radius:8px;margin-bottom:14px;background:#233449">Verbindung wird geprüft …</div><section id="dashboard" class="page active">
+<div class="dash-block"><h2>Heute zu tun</h2><div class="todo-grid" id="dashTodo"></div></div>
+<div class="dash-block"><h2>Fahrzeuge &amp; Lager</h2><div class="vgrid" id="dashVehicles"></div></div>
+<div class="dash-cols">
+ <div class="dash-main">
+  <div class="card dash-card"><h2>Offene QR-Meldungen</h2><div id="dashReports"></div></div>
+  <div class="card dash-card" id="dashDueCard"><h2>Nächste Fristen</h2><div id="dashDue"></div></div>
+ </div>
+ <aside class="dash-side">
+  <div class="card dash-card"><h2>Laufende Übungen</h2><div id="dashExercises"></div><button type="button" class="secondary dash-btn" onclick="goPage('exercises')">+ Übung anlegen</button></div>
+  <div class="card dash-card"><h2>QR-Meldeseite</h2><div class="dash-row-btns"><button type="button" class="dash-btn" onclick="v21ShowVehicleQR()">QR-Code drucken</button><button type="button" class="secondary dash-btn" onclick="window.open('qr-meldung.html','_blank','noopener')">Seite öffnen</button></div></div>
+ </aside>
+</div>
+</section>
 
 <section id="fahrzeuge" class="page"><div class="toolbar"><h2>Fahrzeuge</h2><button onclick="openVehicle()">+ Fahrzeug</button><button class="secondary" onclick="v21ShowVehicleQR()">Einen QR-Code anzeigen / drucken</button><button class="secondary" onclick="v21ExportQrVehicleCatalog()">QR-Fahrzeugliste herunterladen</button></div><div class="card scroll"><table><thead><tr><th>Fahrzeug</th><th>Geräte</th><th>Masken</th><th>Aktionen</th></tr></thead><tbody id="vehicleTable"></tbody></table></div></section>
 
@@ -231,7 +263,7 @@ function save(){
  }else if(!savingNow){void retryPendingSave()}
  else saveStatus('Weitere Änderungen vorgemerkt · Speicherung läuft …');
 }
-function renderReports(){const root=$('reportInbox');root.replaceChildren();$('reportStatus').textContent=reports.filter(x=>x.status==='offen').length+' offene Meldung(en). Nur deine Freigabe verändert den Bestand.';for(const entry of reports.slice().reverse()){const r=entry.report||{},box=document.createElement('div');box.className='card';box.style.margin='12px 0';const title=document.createElement('h3');title.textContent=(r.vehicle==='__ausbildung__'?'Ausbildung / Übung':vname(r.vehicle))+' · '+entry.status;box.append(title);const detail=document.createElement('p');detail.style.whiteSpace='pre-wrap';detail.textContent='Benutzung: '+(r.usedAt?new Date(r.usedAt).toLocaleString('de-DE'):'—')+'\nBenutzt: '+(r.used||[]).map(x=>x.label||x.id).join(', ')+'\nErsatz: '+(r.replacement?.selected||[]).map(x=>x.label||x.id).join(', ')+'\nHerkunft: '+(r.replacement?.source==='gw'?'GW Atemschutz':r.replacement?.source?vname(r.replacement.source):'Keine Neubestückung')+'\nMeldung durch: '+(r.reporter||'—')+'\nBemerkung: '+(r.remark||'—');box.append(detail);if(entry.status==='offen'){const yes=document.createElement('button');yes.textContent='Prüfen und freigeben';yes.onclick=()=>decide(entry,'approve');const no=document.createElement('button');no.className='danger';no.style.marginLeft='10px';no.textContent='Ablehnen';no.onclick=()=>decide(entry,'reject');box.append(yes,no)}root.append(box)}if(!reports.length)root.textContent='Noch keine QR-Meldungen eingegangen.';}
+function renderReports(){renderDashboard();const root=$('reportInbox');root.replaceChildren();$('reportStatus').textContent=reports.filter(x=>x.status==='offen').length+' offene Meldung(en). Nur deine Freigabe verändert den Bestand.';for(const entry of reports.slice().reverse()){const r=entry.report||{},box=document.createElement('div');box.className='card';box.style.margin='12px 0';const title=document.createElement('h3');title.textContent=(r.vehicle==='__ausbildung__'?'Ausbildung / Übung':vname(r.vehicle))+' · '+entry.status;box.append(title);const detail=document.createElement('p');detail.style.whiteSpace='pre-wrap';detail.textContent='Benutzung: '+(r.usedAt?new Date(r.usedAt).toLocaleString('de-DE'):'—')+'\nBenutzt: '+(r.used||[]).map(x=>x.label||x.id).join(', ')+'\nErsatz: '+(r.replacement?.selected||[]).map(x=>x.label||x.id).join(', ')+'\nHerkunft: '+(r.replacement?.source==='gw'?'GW Atemschutz':r.replacement?.source?vname(r.replacement.source):'Keine Neubestückung')+'\nMeldung durch: '+(r.reporter||'—')+'\nBemerkung: '+(r.remark||'—');box.append(detail);if(entry.status==='offen'){const yes=document.createElement('button');yes.textContent='Prüfen und freigeben';yes.onclick=()=>decide(entry,'approve');const no=document.createElement('button');no.className='danger';no.style.marginLeft='10px';no.textContent='Ablehnen';no.onclick=()=>decide(entry,'reject');box.append(yes,no)}root.append(box)}if(!reports.length)root.textContent='Noch keine QR-Meldungen eingegangen.';}
 async function decide(entry,action){if(!confirm((action==='approve'?'Diese Meldung wirklich freigeben und den zentralen Bestand ändern?':'Meldung wirklich ablehnen?')))return;try{const r=await adminPost(action,{reportId:entry.id});if(!r.ok)throw Error(r.error||'Aktion fehlgeschlagen');await loadCentral()}catch(e){alert('Nicht ausgeführt: '+e.message)}}
 const V21_QR_LOCAL_KEY='v21_qr_print_secret_v1';
 function v21ShowVehicleQR(){
@@ -290,21 +322,53 @@ function saveReminderEmail(){const address=$("reminderEmail").value.trim();if(ad
 function render(){
  renderTransfer();renderExercises();renderPickup();
  if(document.activeElement!==$("reminderEmail") && $("reminderEmail"))$("reminderEmail").value=data.settings?.reminderEmail||"";
- let a=dueItems(),over=a.filter(x=>daysUntil(x.date)<0).length,soon=a.filter(x=>{let d=daysUntil(x.date);return d>=0&&d<=30}).length;
- $("metrics").innerHTML=`<div class="card metric"><div class="num">${data.devices.filter(x=>!isRetired(x)).length}</div><div class="label">Atemschutzgeräte</div></div><div class="card metric"><div class="num">${data.masks.filter(x=>!isRetired(x)).length}</div><div class="label">Masken</div></div><div class="card metric"><div class="num">${over}</div><div class="label">überfällige Austausche</div></div><div class="card metric"><div class="num">${soon}</div><div class="label">innerhalb 30 Tage</div></div>`;
- $("dueList").innerHTML=a.length?`<div class="scroll"><table><thead><tr><th>Typ</th><th>Nummer</th><th>Fahrzeug</th><th>Termin</th><th>Status</th></tr></thead><tbody>${a.map(x=>`<tr><td>${x.type}</td><td><b>${esc(x.no)}</b></td><td>${esc(vname(x.vehicle))}</td><td>${dueDisplay(x.date)}</td><td>${badge(x.date)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Noch keine Austauschtermine eingetragen.</div>`;
+ renderDashboard();
  $("vehicleTable").innerHTML=data.vehicles.length?data.vehicles.map(v=>`<tr><td><b>${esc(v.name)}</b></td><td>${data.devices.filter(d=>d.vehicleId===v.id).length}</td><td>${data.masks.filter(m=>m.vehicleId===v.id).length}</td><td class="actions"><button class="secondary" onclick="openVehicle('${v.id}')">Bearbeiten</button><button class="danger" onclick="deleteVehicle('${v.id}')">Löschen</button></td></tr>`).join(""):`<tr><td colspan="4" class="empty">Noch keine Fahrzeuge.</td></tr>`;
  let ds=(data.devices||[]).filter(x=>!isRetired(x)), q=(($("deviceSearch")?.value)||"").toLowerCase().trim(); if(q)ds=ds.filter(d=>[d.deviceNo,d.laNo,d.bottleNo,vname(d.vehicleId)].join(" ").toLowerCase().includes(q)); $("deviceTable").innerHTML=ds.length?ds.map(d=>`<tr><td><b>${esc(d.deviceNo)}</b></td><td>${esc(d.laNo)}</td><td>${esc(d.bottleNo)}</td><td>${esc(vname(d.vehicleId))}</td><td>${germanDate(d.received)}</td><td>${dueDisplay(d.due)}</td><td>${dueDisplay(d.bottleDue)}</td><td>${badge(d.due)}</td><td class="actions"><button class="secondary" onclick="openDevice('${d.id}')">Bearbeiten</button><button onclick="exchangeDevice('${d.id}')">Austausch</button><button class="danger" onclick="deleteDevice('${d.id}')">Löschen</button></td></tr>`).join(""):`<tr><td colspan="9" class="empty">${q?"Kein passendes Gerät gefunden.":"Noch keine Geräte."}</td></tr>`;
  let ms=(data.masks||[]).filter(x=>!isRetired(x)), mq=(($("maskSearch")?.value)||"").toLowerCase().trim(); if(mq)ms=ms.filter(m=>[m.maskNo,vname(m.vehicleId)].join(" ").toLowerCase().includes(mq)); $("maskTable").innerHTML=ms.length?ms.map(m=>`<tr><td><b>${esc(m.maskNo)}</b></td><td>${esc(vname(m.vehicleId))}</td><td>${germanDate(m.testDate)}</td><td>${dueDisplay(m.due)}</td><td>${badge(m.due)}</td><td class="actions"><button class="secondary" onclick="openMask('${m.id}')">Bearbeiten</button><button onclick="exchangeMask('${m.id}')">Austausch</button><button class="danger" onclick="deleteMask('${m.id}')">Löschen</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">${mq?"Keine passende Maske gefunden.":"Noch keine Masken."}</td></tr>`;
  $("bottleTable").innerHTML=data.bottles.length?data.bottles.map(b=>`<tr><td>${esc(b.bottleNo)}</td><td>${esc(vname(b.vehicleId))}</td><td>${germanDate(b.received)}</td><td>${dueDisplay(b.due)}</td><td>${badge(b.due)}</td><td class="actions"><button class="secondary" onclick="openBottle('${b.id}')">Bearbeiten</button><button onclick="exchangeBottle('${b.id}')">Austausch</button><button class="danger" onclick="deleteBottle('${b.id}')">Löschen</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">Noch keine Einzelflaschen.</td></tr>`;
- $("vehicleOverview").innerHTML=data.vehicles.length?data.vehicles.map(v=>{
- let ds=data.devices.filter(d=>d.vehicleId===v.id),ms=data.masks.filter(m=>m.vehicleId===v.id),bs=data.bottles.filter(b=>b.vehicleId===v.id);
- return `<div class="card vehicle-card"><h3 class="vehicle-name">${esc(v.name)}</h3>
- <div class="inventory"><strong>Atemschutzgeräte</strong>${ds.length?ds.map(d=>`<div style="padding:9px 0;border-bottom:1px solid #e8ebee"><b>Gerät ${esc(d.deviceNo)}</b><div>LA: ${esc(d.laNo)} · Flasche: ${esc(d.bottleNo)}</div><div>Gerät/LA fällig: ${dueDisplay(d.due)}</div><div>Flasche fällig: ${dueDisplay(d.bottleDue)}</div><div>${badge(d.due)}</div></div>`).join(""):`<p>Keine Geräte zugeordnet.</p>`}
- <div style="margin-top:14px"><strong>Masken</strong>${ms.length?ms.map(m=>`<div style="padding:7px 0">${esc(m.maskNo)} · ${dueDisplay(m.due)} ${badge(m.due)}</div>`).join(""):`<p>Keine Masken zugeordnet.</p>`}</div>
- <div style="margin-top:14px"><strong>Einzelflaschen</strong>${bs.length?bs.map(b=>`<div style="padding:7px 0">${esc(b.bottleNo)} · ${dueDisplay(b.due)} ${badge(b.due)}</div>`).join(""):`<p>Keine Einzelflaschen zugeordnet.</p>`}</div></div></div>`;
- }).join(""):`<div class="card empty">Lege zuerst Fahrzeuge an.</div>`;
+
 }
+
+// ===== Neue Übersicht =====
+let showAllDue=false;
+function goPage(id){const b=document.querySelector('nav button[data-page="'+id+'"]');if(b)b.click();window.scrollTo(0,0)}
+function shortDue(v){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');if(!m)return '—';return ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'][Number(m[2])-1]+' '+m[1]}
+function dueCls(date){return status(date)[0]}
+function placeName(id){if(id==='__ausbildung__')return 'Ausbildung / Übung';if(String(id||'').startsWith('__uebung__'))return 'Übung „'+((data.exercises||[]).find(x=>x.id===id)?.name||'unbekannt')+'“';return vname(id)}
+function vehicleCard(id,name){
+ const ds=data.devices.filter(d=>d.vehicleId===id),ms=data.masks.filter(m=>m.vehicleId===id),bs=data.bottles.filter(b=>b.vehicleId===id);
+ const dates=[...ds.flatMap(d=>[d.due,d.bottleDue]),...ms.map(m=>m.due),...bs.map(b=>b.due)].filter(Boolean);
+ const over=dates.filter(x=>daysUntil(x)<0).length,soon=dates.filter(x=>{const d=daysUntil(x);return d>=0&&d<=30}).length;
+ const head=over?`<span class="badge overdue">${over} überfällig</span>`:soon?`<span class="badge soon">${soon} bald fällig</span>`:`<span class="badge ok">alles OK</span>`;
+ const devs=ds.length?ds.map(d=>`<div class="drow"><div><b>${esc(d.deviceNo)}</b><div class="sub">LA ${esc(d.laNo||'—')} · Flasche ${esc(d.bottleNo||'—')}</div></div><div class="due"><span class="badge ${dueCls(d.due)}" title="Gerät/LA fällig am ${germanDate(d.due)}">${shortDue(d.due)}</span><span title="Flasche fällig am ${germanDate(d.bottleDue)}">Fl. ${shortDue(d.bottleDue)}</span></div></div>`).join(''):'<div class="vempty">Keine Geräte</div>';
+ const masks=ms.length?`<div class="chips">${ms.map(m=>`<span class="chip ${dueCls(m.due)}" title="Fällig am ${germanDate(m.due)}">${esc(m.maskNo)} · ${shortDue(m.due)}</span>`).join('')}</div>`:'<div class="vempty">Keine Masken</div>';
+ const bottles=bs.length?`<div class="vlabel">Einzelflaschen</div><div class="chips">${bs.map(b=>`<span class="chip ${dueCls(b.due)}" title="Fällig am ${germanDate(b.due)}">${esc(b.bottleNo)} · ${shortDue(b.due)}</span>`).join('')}</div>`:'';
+ return `<div class="vcard"><div class="vhead"><span>${esc(name)}</span>${head}</div><div class="vbody"><div class="vlabel">Atemschutzgeräte</div>${devs}<div class="vlabel">Masken</div>${masks}${bottles}</div></div>`;
+}
+function renderDashboard(){
+ if(!$('dashTodo'))return;
+ const open=(reports||[]).filter(x=>x.status==='offen');
+ const pickup=allEquipment().filter(x=>x.item.vehicleId==='__benutzt__').length;
+ const due=dueItems(),over=due.filter(x=>daysUntil(x.date)<0).length,soon=due.filter(x=>{const d=daysUntil(x.date);return d>=0&&d<=30}).length;
+ $('dashTodo').innerHTML=
+  `<button type="button" class="tile" onclick="goPage('reports')"><span class="big" style="${open.length?'color:#ffd27a':''}">${open.length}</span>QR-Meldungen warten auf Freigabe<span class="go">Jetzt prüfen →</span></button>`+
+  `<button type="button" class="tile" onclick="goPage('pickup')"><span class="big">${pickup}</span>Benutzte Geräte zur Abholung<span class="go">Abholung erfassen →</span></button>`+
+  `<button type="button" class="tile" onclick="document.getElementById('dashDueCard').scrollIntoView({behavior:'smooth'})"><span class="big" style="${over?'color:#ffb4b4':''}">${over} <small>überfällig · ${soon} bald</small></span>Fristen in den nächsten 30 Tagen<span class="go">Fristen ansehen →</span></button>`;
+ const cards=data.vehicles.map(v=>vehicleCard(v.id,v.name));
+ cards.push(vehicleCard('__lager__','Lager'));
+ if([...data.devices,...data.masks,...data.bottles].some(x=>!x.vehicleId))cards.push(vehicleCard('','Nicht zugeordnet'));
+ $('dashVehicles').innerHTML=data.vehicles.length?cards.join(''):'<div class="card empty">Lege zuerst Fahrzeuge an.</div>'+cards.join('');
+ $('dashReports').innerHTML=open.length?open.slice().reverse().map(e=>{const r=e.report||{};const src=r.replacement?(r.replacement.source==='gw'?'Ersatz vom GW AS':'Ersatz aus '+placeName(r.replacement.source)):'Keine Neubestückung';const when=e.receivedAt?new Date(e.receivedAt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  return `<div class="rep"><div><b>${esc(placeName(r.vehicle))} · ${(r.used||[]).length} Position(en) benutzt</b><div class="sub">${esc(src)} · ${r.reporter?'gemeldet von '+esc(r.reporter)+' · ':''}${esc(when)}</div></div><button type="button" class="approve" onclick="dashDecide('${esc(e.id)}')">Freigeben</button><button type="button" class="secondary" onclick="goPage('reports')">Details</button></div>`}).join(''):'<p class="vempty">Keine offenen Meldungen.</p>';
+ const list=showAllDue?due:due.filter(x=>daysUntil(x.date)<=60);
+ $('dashDue').innerHTML=(list.length?`<div class="scroll"><table><thead><tr><th>Was</th><th>Nummer</th><th>Wo</th><th>Fällig</th><th>Status</th></tr></thead><tbody>${list.map(x=>`<tr><td>${x.type}</td><td><b>${esc(x.no)}</b></td><td>${esc(placeName(x.vehicle))}</td><td>${dueDisplay(x.date)}</td><td>${badge(x.date)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="vempty">${showAllDue?'Noch keine Fristen eingetragen.':'Keine Fristen in den nächsten 60 Tagen.'}</p>`)+
+  `<button type="button" class="secondary dash-btn" onclick="showAllDue=!showAllDue;renderDashboard()">${showAllDue?'Nur die nächsten 60 Tage':'Alle Fristen anzeigen'}</button>`;
+ const ex=(data.exercises||[]).filter(x=>x.active);
+ $('dashExercises').innerHTML=ex.length?ex.map(x=>{const n=allEquipment().filter(y=>y.item.vehicleId===x.id).length;return `<div class="ex-item"><b>${esc(x.name)}</b><div class="sub">${x.directUse?'Geplante Übung':'Alarmübung'} · ab ${germanDate(x.date)} ${esc(x.time||'')} Uhr</div><div class="sub">${n} bestellte Position(en) noch in der Übung</div></div>`}).join(''):'<p class="vempty">Keine laufende Übung.</p>';
+ const nc=$('navReportCount');if(nc){nc.hidden=!open.length;nc.textContent=open.length}
+}
+function dashDecide(id){const e=(reports||[]).find(x=>x.id===id);if(e)decide(e,'approve')}
 function renderLager(){
  const el=$("lagerItems");const dashboard=$("lagerDashboard");if(!el&&!dashboard)return;
  const rows=[...data.devices.filter(x=>x.vehicleId==="__lager__").map(x=>"Gerät "+esc(x.deviceNo)+" · LA "+esc(x.laNo)+" · Flasche "+esc(x.bottleNo)),...data.masks.filter(x=>x.vehicleId==="__lager__").map(x=>"Maske "+esc(x.maskNo)),...data.bottles.filter(x=>x.vehicleId==="__lager__").map(x=>"Einzelflasche "+esc(x.bottleNo))];
