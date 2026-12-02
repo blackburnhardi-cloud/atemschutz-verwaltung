@@ -112,6 +112,7 @@ function tokenExpired(){
  try{const part=adminToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const payload=JSON.parse(atob(part));return !payload.exp||Date.now()>=payload.exp*1000-90000}catch(_){return true}
 }
 function showReauth(message){
+ tryRenew();
  $('v21ReauthText').textContent=message||'Google-Anmeldung abgelaufen. Bitte erneut anmelden. Deine Änderungen bleiben erhalten.';
  $('v21Reauth').classList.add('visible');
 }
@@ -121,18 +122,36 @@ function adminPost(action,params={}){
  if(tokenExpired()){showReauth('Google-Anmeldung abgelaufen. Bitte oben erneut mit Google anmelden; deine Daten bleiben erhalten.');return Promise.reject(Error('Google-Anmeldung abgelaufen – bitte oben erneut anmelden.'))}
  return centralPost(action,{...params,idToken:adminToken});
 }
+// Stille Erneuerung: Google-ID-Tokens gelten nur 1 Stunde. Kurz vor Ablauf
+// holt die Seite automatisch ein neues Token, ohne dass du klicken musst.
+let renewInFlight=false,loadedOnce=false;
+function tokenExpiresSoon(){
+ if(!adminToken)return false;
+ try{const part=adminToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const payload=JSON.parse(atob(part));return !payload.exp||Date.now()>=payload.exp*1000-10*60000}catch(_){return true}
+}
+function tryRenew(){
+ if(renewInFlight||!window.google?.accounts?.id||!CLIENT_ID)return;
+ renewInFlight=true;
+ try{google.accounts.id.prompt()}catch(e){console.warn('V21 Erneuerung:',e)}
+ setTimeout(()=>{renewInFlight=false},60000);
+}
+setInterval(()=>{if(loadedOnce&&document.visibilityState==='visible'&&tokenExpiresSoon())tryRenew()},60000);
+document.addEventListener('visibilitychange',()=>{if(loadedOnce&&document.visibilityState==='visible'&&tokenExpiresSoon())tryRenew()});
 function signIn(response){
  if(!response?.credential){showReauth('Google-Anmeldung fehlgeschlagen. Bitte erneut versuchen.');return}
- adminToken=response.credential;hideReauth();
+ const silent=loadedOnce&&!$('v21Reauth').classList.contains('visible');
+ adminToken=response.credential;renewInFlight=false;hideReauth();
+ if(silent&&!pendingSave){setConnection('V21-Zentrale verbunden · Revision '+revision,true);return}
  if(pendingSave){saveHalted=false;saveBlocked=false;retryPendingSave();return}
  loadCentral();
 }
 function initLogin(){
  if(!CLIENT_ID){setConnection('OAuth-Client-ID einmalig eintragen.',false);const id=prompt('Bitte deine V21 OAuth-Web-Client-ID aus Google Cloud einfügen (endet mit .apps.googleusercontent.com):');if(id&&id.trim().endsWith('.apps.googleusercontent.com')){localStorage.setItem('v21_oauth_client_id',id.trim());location.reload()}return}
  if(!window.google?.accounts?.id){setTimeout(initLogin,300);return}
- google.accounts.id.initialize({client_id:CLIENT_ID,callback:signIn,auto_select:false});
+ google.accounts.id.initialize({client_id:CLIENT_ID,callback:signIn,auto_select:true,itp_support:true,use_fedcm_for_prompt:true});
  for(const id of ['v21AdminGoogleButton','v21ReauthButton'])google.accounts.id.renderButton($(id),{theme:'outline',size:'large',text:'signin_with',locale:'de'});
  setConnection('Bitte mit Google anmelden.',false);
+ tryRenew(); // Automatische Anmeldung, wenn du schon einmal angemeldet warst.
  // Bei einem abgebrochenen Speichervorgang nach dem Neuladen nicht unbemerkt überschreiben.
  try{if(sessionStorage.getItem(V21_PENDING_KEY))$('gateStatus').textContent='Eine ungespeicherte Änderung wurde gesichert. Nach der Anmeldung wird sie zur Wiederherstellung angeboten.'}catch(_){}
 }
@@ -143,7 +162,7 @@ async function loadCentral(){
  try{
   const r=await adminPost('load');if(!r.ok)throw Error(r.error||'Laden fehlgeschlagen');
   data=r.stock;data.bottles||=[];data.history||=[];data.exercises||=[];data.settings||={reminderEmail:''};revision=Number(data.revision)||0;reports=r.reports||[];saveBlocked=false;
-  setConnection('V21-Zentrale verbunden · Revision '+revision,true);render();renderReports();
+  loadedOnce=true;setConnection('V21-Zentrale verbunden · Revision '+revision,true);render();renderReports();
   try{const backup=sessionStorage.getItem(V21_PENDING_KEY);if(backup){const saved=JSON.parse(backup);if(saved?.snapshot&&Number.isFinite(Number(saved.base))){if(confirm('Es gibt eine ungespeicherte Änderung aus der letzten Sitzung. Möchtest du versuchen, sie jetzt zu speichern?')){pendingSave=saved;data=structuredClone(saved.snapshot);saveVersion++;saveBlocked=false;retryPendingSave()}else{alert('Die ungespeicherte Änderung bleibt in dieser Browser-Sitzung gesichert. Bitte nicht einfach erneut dieselben Daten erfassen.')}}}}catch(e){console.warn('V21 Wiederherstellung:',e)}
  }catch(e){if(authError(e.message)){showReauth('Google-Anmeldung abgelaufen. Bitte erneut anmelden.');setConnection('Google-Anmeldung erneuern',true)}else setConnection('Zugriff fehlgeschlagen: '+e.message,false)}
 }
@@ -240,7 +259,7 @@ function v21ShowVehicleQR(){
 
 function v21ExportQrVehicleCatalog(){alert('Nicht mehr nötig: Die QR-Seite lädt den echten Fahrzeug- und Gerätebestand direkt aus der V21-Zentrale.');}
 function connectDrive(){initLogin()}function configureDrive(){alert('Die OAuth-Client-ID wird einmalig in der V21-Datei hinterlegt.');}
-function disconnectDrive(){adminToken='';data={vehicles:[],devices:[],masks:[],bottles:[],history:[],exercises:[],settings:{reminderEmail:''}};setConnection('Abgemeldet',false)}
+function disconnectDrive(){try{google.accounts.id.disableAutoSelect()}catch(_){}loadedOnce=false;adminToken='';data={vehicles:[],devices:[],masks:[],bottles:[],history:[],exercises:[],settings:{reminderEmail:''}};setConnection('Abgemeldet',false)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
 function addDays(date,days){if(!date)return"";let d=new Date(date+"T00:00:00");d.setDate(d.getDate()+days);return d.toISOString().slice(0,10)}
 function addMonths(date,months){if(!date)return"";let d=new Date(date+"T00:00:00");d.setMonth(d.getMonth()+months);return d.toISOString().slice(0,10)}
